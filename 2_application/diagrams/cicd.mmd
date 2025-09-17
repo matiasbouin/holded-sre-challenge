@@ -1,0 +1,29 @@
+flowchart LR
+    Developer[Developer] --> GitPush[git push]
+    GitPush --> GitHub[GitHub Repository]
+
+    subgraph CICD[CI/CD Pipeline GitHub Actions]
+        direction TB
+        Trigger[Trigger on main] --> Test[Run Unit Tests]
+        Test --> Build[Build Docker Image]
+        Build --> Scan[Scan Image<br/>Trivy/Grype]
+        Scan --> Push[Push to GCR]
+        Push --> DeployStage[Deploy to Staging]
+        DeployStage --> TestStaging[Integration Tests]
+        TestStaging --> DeployProd[Deploy to Production]
+    end
+
+    GitHub --> CICD
+
+    DeployProd -- GitOps<br/>ArgoCD Sync --> GKE_Cluster
+
+    subgraph Deployment[Production Deployment Strategy]
+        direction TB
+        Canary[Canary Release] -->|Istio Traffic Split| V1[Version A Pods]
+        Canary -->|10% traffic| V2[Version B Pods]
+        V2 -.->|Metrics Analysis| HPA[HPA/Prometheus]
+        HPA -->|Rollback if metrics fail| Rollback
+        HPA -->|Promote to 100%| Success
+    end
+
+    CICD --> Deployment

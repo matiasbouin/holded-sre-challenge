@@ -1,0 +1,33 @@
+flowchart TD
+    User[User/Client] --> DNS[Cloud DNS]
+
+    subgraph GCP_Global[GCP Global Resources]
+        DNS --> LB[Global HTTPS Load Balancer]
+    end
+
+    subgraph GCP_Region_Primary[GCP Region: us-central1]
+        LB --> Primary_Ingress[Istio Ingress Gateway]
+        
+        subgraph Primary_GKE[GKE Cluster: primary]
+            Primary_Ingress --&gt; Primary_App[Go App Pods]
+            Primary_App --&gt; Primary_Prometheus[Prometheus]
+            Primary_App --&gt; Primary_CloudSQL[Cloud SQL]
+        end
+
+        Primary_Prometheus --&gt; Primary_Grafana[Grafana]
+    end
+
+    subgraph GCP_Region_Secondary[GCP Region: europe-west1]
+        LB --> Secondary_Ingress[Istio Ingress Gateway]
+        
+        subgraph Secondary_GKE[GKE Cluster: secondary]
+            Secondary_Ingress --&gt; Secondary_App[Go App Pods]
+            Secondary_App --&gt; Secondary_Prometheus[Prometheus]
+        end
+    end
+
+    Primary_Prometheus --> GM[Grafana Dashboard]
+    Secondary_Prometheus --> GM
+
+    Primary_CloudSQL -.-> DR_Plan[DR Plan<br/>RTO: 15 min<br/>RPO: 5 min]
+    style DR_Plan fill:#f9f,stroke:#333,stroke-width:2px
